@@ -13,12 +13,18 @@ equations= []
 # fuction to help identify numbers and operators
 def print_this(a):
     global Calculation
-    if(a == "back"):
-        Calculation = Calculation[:len(Calculation)-1]
-        text_update(Calculation)
+    print(Calculation)
+    if(a == "cls"):
+        text_update("Waiting...")
+        equations.clear()
+        operators.clear()
     else:
-        Calculation = Calculation + a
-        text_update(Calculation)
+        if(a == "back"):
+            Calculation = Calculation[:len(Calculation)-1]
+            text_update(Calculation)
+        else:
+            Calculation = Calculation + a
+            text_update(Calculation)
 
 #Display Update function
 def text_update(a):
@@ -51,106 +57,120 @@ def error():
     prev_index = -1
     for x in Calculation:
         prev_index +=1
-        if(x in operators[0:5]):
+        if(x not in numbers and x not in operators[5:7]):
             if(x == Calculation[-1]):
                 error = True
             else:
                 #print(prev_index)
                 next_str = Calculation[prev_index + 1]
-                if((next_str not in numbers and next_str !="(")):
+                if((next_str not in numbers and next_str not in operators[5:7])):
                     error = True
     return error
         
-#Divide the Equation into bracket and non bracket parts
-def divide_equations(main_eq):
-    global equations
-    global operators_used
-    local_Calculation = main_eq
-    global a
-    index_counter = 0
-    a = 0 # "a" keeps the starting index of new equation
-    x = 0
-    for i in local_Calculation:
-        index_counter +=1
-                
-        if (i in operators):    
-            x = local_Calculation[a:].index(i) + a
+def for_bracket(string):
+    string = str(string)
+    opn_index = 0
+    counter = 0
+    cls_index = 0
+    next = ""
+    final_string=string
+    if("(" not in string):
+        final_string = separate_and_calculate(string)
+    else:
+        while(counter<len(string)):
+            i = string[counter]
+            if(i == "("):
+                open_c = 0
+                opn_index = counter
+                found = False
+                for cls_exp in range(opn_index, len(string)):
+                    if string[cls_exp] == "(":
+                        open_c += 1
+                    elif string[cls_exp] == ")":
+                        if open_c > 1:
+                            open_c -= 1
+                        else:
+                            cls_index = cls_exp
+                            break
+                next=string[opn_index+1:cls_index]
+                break
+            counter += 1
+        if(next != ""):
+            final_string = separate_and_calculate(string[0:opn_index]+str(for_bracket(next))+ string[cls_index+1:])
+        else:
+            final_string = separate_and_calculate(string)
+    return positify_and_finalize(final_string)
 
-        if(i == "^"): # Solving the power equations here.
-            value = 1
-            decimal_base = 0
-            decimal = False
-            for i in local_Calculation[a:x]:
-                if(i =="."):
-                    decimal = True
-                if(decimal):
-                    decimal_base += 1
-            #print(decimal_base,"base")
-            base = float(local_Calculation[a:x])
-            a = x+1
-            
-            for i in local_Calculation[a:]:
-                if(i in operators[0:6]):
-                    index_of_power_end = local_Calculation[a:].index(i) + a
-                else: 
-                    index_of_power_end = len(local_Calculation[a:]) + a
-                    #print(index_of_power_end)
-                
-            value = base ** int(local_Calculation[a:index_of_power_end])
-            
-            equations.append(value)
-            #print(equations,"equations")
-            #print(operators_used, "operators")
-
-        if (i in operators and i !="(" and i!= ")" and i!="^"):
-            operators_used.append(i)
-            equations.append(local_Calculation[a:x])
-            #print(local_Calculation[a:x])
-            a = x + 1
-            
-
-    random = -1
-    for i in reversed(local_Calculation):
-        random += 1
-        if(i in operators):
-            print(local_Calculation[len(local_Calculation) - random :],"heram")
-            equations.append(local_Calculation[len(local_Calculation) - random :])
-            break
-    print(equations, "eqtn")
-    print(operators_used,"op")
-
-
-#compute the divided equations
-def main_compute(num):
-    global res
-    #print(operators_used)
-    for i in operators_used:
-        eq1 = float(equations[num*2 - 2])
-        eq2 = float(equations[num*2 - 1])
-        print(i)
-        match i:
-            case "/":
-                if(eq2 == 0):
-                    text_update("Math Error!")
-                    res = 1
-                    break
-                else:
-                    return (eq1/eq2)
-            case "+":
-                print(eq1,eq2)
-                return ( eq1 + eq2 )
-            case "-":
-                return (eq1 - eq2)
-            case "X":
-                return (eq1 * eq2)
-            
+def separate_and_calculate(string):
+    local_string = string
+    i = 0
+    while i < len(local_string):
+            if (local_string[i] == "^"):
+                opn_base = i - 1
+                while(opn_base>=0 and local_string[opn_base] not in operators ):
+                    opn_base -=1
+                opn_base+=1
+                base = float(local_string[opn_base:i])
+                cls_exp = i+1
+                while(cls_exp<len(local_string) and local_string[cls_exp] not in operators ):
+                    cls_exp +=1
+                exp = float(local_string[i+1:cls_exp])
+                result = base ** exp
+                local_string = local_string[:opn_base] + str(result) + local_string[cls_exp:]
+                i = 0
+                continue
+            i +=1
+    i = 0
+    while i < len(local_string):
+            if (local_string[i] == "/"):
+                opn_base = i - 1
+                while(opn_base>=0 and local_string[opn_base] not in operators ):
+                    opn_base -=1
+                opn_base+=1
+                base = float(local_string[opn_base:i])
+                cls_exp = i+1
+                while(cls_exp<len(local_string) and local_string[cls_exp] not in operators ):
+                    cls_exp +=1
+                exp = float(local_string[i+1:cls_exp])
+                result = base/exp
+                local_string = local_string[:opn_base] + str(result) + local_string[cls_exp:]
+                i = 0
+                continue
+            i +=1
+    i = 0
+    while i < len(local_string):
+            if (local_string[i] == "X"):
+                opn_base = i - 1
+                while(opn_base>=0 and local_string[opn_base] not in operators ):
+                    opn_base -=1
+                opn_base+=1
+                base = float(local_string[opn_base:i])
+                cls_exp = i+1
+                while(cls_exp<len(local_string) and local_string[cls_exp] not in operators ):
+                    cls_exp +=1
+                exp = float(local_string[i+1:cls_exp])
+                result = base*exp
+                local_string = local_string[:opn_base] + str(result) + local_string[cls_exp:]
+                i = 0
+                continue
+            i +=1
+    return local_string
 
 
-def compute():
-    for i in range(len(operators_used)):
-        equations[i]=main_compute(i+1)
-
-
+def positify_and_finalize(string):
+    counter= 0
+    final_result = 0.0
+    #print(list1)
+    if(len(string)<1):
+         return 0.0
+    for i in range(len(string)):
+        if(string[i] in operators[0:2] and i>0):
+            add = float(string[counter:i])
+            final_result += add
+            counter = i
+    final_result += float(string[counter:])
+                #print(list1[cc])
+    return final_result
 
 #Generate Output
 def output():
@@ -159,15 +179,9 @@ def output():
     if (error()):
         text_update("Syntax Error!")
         return
-    #print(equations, "h1")
-    divide_equations(Calculation)
-    compute()
-    #print(operators_used)
-    #print(equations)
-    #print(Test_Calculation)
-    #print(res)
     if(res != 1):
-        Calculation = str(equations[0])
+        global Calculation
+        Calculation = str(for_bracket(Calculation))
         text_update(Calculation)
         equations.clear()
         operators_used.clear()
@@ -189,8 +203,6 @@ op_per_row = (len(operators)+1)/2
 num_per_row = 3
 display_width_factor = op_per_row + num_per_row + 1
 
-
-
 #Display Frame UI
 Display = Frame(root,bg = "lightgrey",bd=3,relief = "sunken",)
 Display.place(x= (x_cords+normal_width),y=(y_cords-display_height),width=normal_width*display_width_factor, height=display_height,)
@@ -199,28 +211,29 @@ Dis = Label(Display, text="",textvariable=textvar, bg="lightgrey")
 Dis.pack(pady=10)
 
 #NumbersUI
-def assign(a):
-    for i in range(10):
-        a = Button(root,text=i)
-        a.config( command= lambda x=i: print_this(str(x)))
-        deter = 0
-        if(i==0):
-            a.place(x=x_cords+normal_width*4,y=y_cords,height=normal_height*3,width=normal_width)
-        else:
-            if(i%3==0):
-                deter = 3
-            a.place(x=(x_cords+(i%3)*normal_width + normal_width*deter),y=(y_cords + normal_height*(int(i/3)- deter*1/3 )),height=90, width=normal_width)
-buttons = []
+
 for i in range(10):
-    buttons.append("button_" + str(i)) 
-assign(str(buttons[i]))
+    a = Button(root,text=i,font=("",15,"bold"),)
+    c = Button(root, text="CLS",font=("",15,"bold"),command= lambda x="cls": print_this(x))
+    dot = Button(root,text=".",font=("",15,"bold"),command= lambda x=".":print_this(x))
+    a.config( command= lambda x=i: print_this(str(x)))
+    deter = 0
+    if(i==0):
+        a.config(font=("",15,"bold"))
+        a.place(x=x_cords+normal_width*4,y=y_cords,height=normal_height,width=normal_width)
+        c.place(x=x_cords+normal_width*4,y=y_cords+normal_height*2,height=normal_height,width=normal_width)
+        dot.place(x=x_cords+normal_width*4,y=y_cords+normal_height,height=normal_height,width=normal_width)
+    else:
+        if(i%3==0):
+            deter = 3
+        a.place(x=(x_cords+(i%3)*normal_width + normal_width*deter),y=(y_cords + normal_height*(int(i/3)- deter*1/3 )),height=90, width=normal_width)
 
 
 #OperatorsUI
 for i in range(1,9):
         deter=0
         op= choose_op(i)
-        a = Button(root,text=op)
+        a = Button(root,font=("",15,"bold"),text=op)
         a.config( command= lambda x=op: print_this(str(x)))
         if(i%4==0):
             deter = 4
